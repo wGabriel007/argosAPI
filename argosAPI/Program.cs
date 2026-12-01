@@ -44,6 +44,8 @@ var cookieSecure = bool.TryParse(
 // Add services to the container.
 
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<argosAPI.Security.CookieAuthenticationService>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>

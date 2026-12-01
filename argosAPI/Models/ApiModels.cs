@@ -41,7 +41,7 @@ public sealed class EtapaRequest
     [Required] public string Process { get; set; } = string.Empty;
     [Required] public string Start { get; set; } = string.Empty;
     [Required] public string Due { get; set; } = string.Empty;
-    public string Completed { get; set; } = string.Empty;
+    public string? Completed { get; set; }
 }
 
 public sealed record ErrorResponse(string Message);

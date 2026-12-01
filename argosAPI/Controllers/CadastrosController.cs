@@ -311,12 +311,6 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
         EtapaRequest request,
         CancellationToken ct)
     {
-        if (id != request.Id)
-        {
-            return BadRequest(new ErrorResponse(
-                "O id da URL deve ser igual ao id do corpo."));
-        }
-
         var result = await ValidateStage(request, ct);
 
         if (result.Error is not null)
@@ -363,6 +357,24 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
         await db.SaveChangesAsync(ct);
 
         return Ok(Stage(entity, request.AssociationId));
+    }
+
+    [HttpDelete("etapas/{id:int}")]
+    public async Task<IActionResult> DeleteStage(
+        int id,
+        CancellationToken ct)
+    {
+        var entity = await db.Controles.FindAsync([id], ct);
+
+        if (entity is null)
+        {
+            return NotFound(new ErrorResponse("Etapa não encontrada."));
+        }
+
+        db.Controles.Remove(entity);
+        await db.SaveChangesAsync(ct);
+
+        return NoContent();
     }
 
     private async Task<(

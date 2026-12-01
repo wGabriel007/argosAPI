@@ -1,11 +1,8 @@
-using System.Security.Claims;
-
 using argos.Infra.Data;
 using argosAPI.Helpers;
 using argosAPI.Models;
+using argosAPI.Security;
 
-using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,7 +13,7 @@ namespace argosAPI.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/autenticacao")]
-public sealed class AutenticacaoController(ArgosDbContext db) : ControllerBase
+public sealed class AutenticacaoController(ArgosDbContext db,CookieAuthenticationService authenticationService) : ControllerBase
 {
     [HttpPost("entrar")]
     public async Task<IActionResult> Enter(
@@ -38,19 +35,11 @@ public sealed class AutenticacaoController(ArgosDbContext db) : ControllerBase
                 "E-mail ou senha inválidos."));
         }
 
-        var claims = new[]
-        {
-            new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new Claim(ClaimTypes.Name, user.Nome),
-            new Claim(ClaimTypes.Email, user.Email)
-        };
-
-        await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            new ClaimsPrincipal(
-                new ClaimsIdentity(
-                    claims,
-                    CookieAuthenticationDefaults.AuthenticationScheme)));
+        await authenticationService.SignInAsync(
+            user.Id,
+            user.Nome,
+            user.Email,
+            user.Perfil);
 
         return Ok(new LoginResponse(user.Nome, user.Email));
     }
@@ -58,8 +47,7 @@ public sealed class AutenticacaoController(ArgosDbContext db) : ControllerBase
     [HttpPost("sair")]
     public async Task<IActionResult> Exit()
     {
-        await HttpContext.SignOutAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme);
+        await authenticationService.SignOutAsync();
 
         return NoContent();
     }

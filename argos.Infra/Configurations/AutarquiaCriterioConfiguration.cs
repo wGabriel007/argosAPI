@@ -11,7 +11,7 @@ public sealed class AutarquiaCriterioConfiguration : IEntityTypeConfiguration<Au
     public void Configure(EntityTypeBuilder<AutarquiaCriterio> builder)
     {
         builder.ToTable(TableName);
-        builder.HasKey(x => x.Id);
+        builder.HasKey(x   => x.Id);
         builder.HasIndex(x => new { x.AutarquiaId, x.CriterioId }).IsUnique();
         builder.Property(x => x.Id).HasColumnName("iId").ValueGeneratedOnAdd();
         builder.Property(x => x.AutarquiaId).HasColumnName("iAutarquiaId");
