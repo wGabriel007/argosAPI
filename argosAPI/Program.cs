@@ -1,5 +1,6 @@
 using argos.Infra.Data;
 using argos.Infra.Persistence;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,7 +44,26 @@ var cookieSecure = bool.TryParse(
 
 // Add services to the container.
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+{
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var errors = context.ModelState
+                .Where(x => x.Value is not null)
+                .SelectMany(x => x.Value!.Errors)
+                .Select(x => x.ErrorMessage)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .ToArray();
+
+            return new BadRequestObjectResult(new
+            {
+                message = errors.Length > 0
+                    ? string.Join(" ", errors)
+                    : "Os dados enviados são inválidos."
+            });
+        };
+    });
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<argosAPI.Security.CookieAuthenticationService>();
 builder.Services.AddCors(options =>

@@ -1,11 +1,10 @@
 using System.Security.Claims;
-
-using argos.Domain.Entities;
 using argos.Domain.Enums;
+using argos.Application.Validation;
+using argos.Domain.Entities;
 using argos.Infra.Data;
 using argosAPI.Helpers;
 using argosAPI.Models;
-
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -25,20 +24,25 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
         AutarquiaRequest request,
         CancellationToken ct)
     {
-        if (!ApiRules.IsValidCnpj(request.Cnpj))
+        if (CadastroRegrasNegocio.ValidarCnpj(request.Cnpj) is not null)
         {
             return BadRequest(new ErrorResponse("CNPJ inválido."));
         }
 
-        if (!Enum.TryParse<EnumStatusAutarquia>(
-                request.Status,
-                true,
-                out var status))
+        if (CadastroRegrasNegocio.ValidarTelefone(request.Phone)
+            is string telefoneError)
         {
-            return BadRequest(new ErrorResponse("Status de autarquia inválido."));
+            return BadRequest(new ErrorResponse(telefoneError));
         }
 
-        var cnpj = ApiRules.NormalizeCnpj(request.Cnpj);
+        if (EnumRegras.ValidarStatusAutarquia(
+                request.Status,
+                out var status) is string statusError)
+        {
+            return BadRequest(new ErrorResponse(statusError));
+        }
+
+        var cnpj = CadastroRegrasNegocio.NormalizarCnpj(request.Cnpj);
 
         if (await db.Autarquias.AnyAsync(x => x.Cnpj == cnpj, ct))
         {
@@ -63,28 +67,24 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
     }
 
     [HttpPut("autarquias/{id:int}")]
-    public async Task<IActionResult> UpdateAgency(
-        int id,
-        AutarquiaRequest request,
-        CancellationToken ct)
+    public async Task<IActionResult> UpdateAgency(int id,AutarquiaRequest request,CancellationToken ct)
     {
-        if (id != request.Id)
-        {
-            return BadRequest(new ErrorResponse(
-                "O id da URL deve ser igual ao id do corpo."));
-        }
-
-        if (!ApiRules.IsValidCnpj(request.Cnpj))
+        if (CadastroRegrasNegocio.ValidarCnpj(request.Cnpj) is not null)
         {
             return BadRequest(new ErrorResponse("CNPJ inválido."));
         }
 
-        if (!Enum.TryParse<EnumStatusAutarquia>(
-                request.Status,
-                true,
-                out var status))
+        if (CadastroRegrasNegocio.ValidarTelefone(request.Phone)
+            is string telefoneError)
         {
-            return BadRequest(new ErrorResponse("Status de autarquia inválido."));
+            return BadRequest(new ErrorResponse(telefoneError));
+        }
+
+        if (EnumRegras.ValidarStatusAutarquia(
+                request.Status,
+                out var status) is string statusError)
+        {
+            return BadRequest(new ErrorResponse(statusError));
         }
 
         var entity = await db.Autarquias.FindAsync([id], ct);
@@ -94,7 +94,7 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
             return NotFound(new ErrorResponse("Autarquia não encontrada."));
         }
 
-        var cnpj = ApiRules.NormalizeCnpj(request.Cnpj);
+        var cnpj = CadastroRegrasNegocio.NormalizarCnpj(request.Cnpj);
 
         if (await db.Autarquias.AnyAsync(
                 x => x.Id != id && x.Cnpj == cnpj,
@@ -117,21 +117,24 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
     }
 
     [HttpPost("criterios")]
-    public async Task<IActionResult> CreateCriterion(
-        CriterioRequest request,
-        CancellationToken ct)
+    public async Task<IActionResult> CreateCriterion(CriterioRequest request,CancellationToken ct)
     {
-        if (!Enum.TryParse<EnumTipoCriterio>(
-                request.Type,
-                true,
-                out var type)
-            || !Enum.TryParse<EnumStatusCriterio>(
-                request.Status,
-                true,
-                out var status))
+        var typeError = EnumRegras.ValidarTipoCriterio(
+            request.Type,
+            out var type);
+
+        if (typeError is not null)
         {
-            return BadRequest(new ErrorResponse(
-                "Tipo ou status de critério inválido."));
+            return BadRequest(new ErrorResponse(typeError));
+        }
+
+        var statusError = EnumRegras.ValidarStatusCriterio(
+            request.Status,
+            out var status);
+
+        if (statusError is not null)
+        {
+            return BadRequest(new ErrorResponse(statusError));
         }
 
         // O ID é gerado pelo identity do banco; o valor enviado no POST é ignorado.
@@ -150,10 +153,7 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
     }
 
     [HttpPut("criterios/{id:int}")]
-    public async Task<IActionResult> UpdateCriterion(
-        int id,
-        CriterioRequest request,
-        CancellationToken ct)
+    public async Task<IActionResult> UpdateCriterion(int id,CriterioRequest request,CancellationToken ct)
     {
         if (id != request.Id)
         {
@@ -161,17 +161,22 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
                 "O id da URL deve ser igual ao id do corpo."));
         }
 
-        if (!Enum.TryParse<EnumTipoCriterio>(
-                request.Type,
-                true,
-                out var type)
-            || !Enum.TryParse<EnumStatusCriterio>(
-                request.Status,
-                true,
-                out var status))
+        var typeError = EnumRegras.ValidarTipoCriterio(
+            request.Type,
+            out var type);
+
+        if (typeError is not null)
         {
-            return BadRequest(new ErrorResponse(
-                "Tipo ou status de critério inválido."));
+            return BadRequest(new ErrorResponse(typeError));
+        }
+
+        var statusError = EnumRegras.ValidarStatusCriterio(
+            request.Status,
+            out var status);
+
+        if (statusError is not null)
+        {
+            return BadRequest(new ErrorResponse(statusError));
         }
 
         var entity = await db.Criterios.FindAsync([id], ct);
@@ -192,10 +197,26 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
         return Ok(Criterion(entity));
     }
 
-    [HttpPost("associacoes")]
-    public async Task<IActionResult> CreateAssociation(
-        AssociacaoRequest request,
+    [HttpDelete("criterios/{id:int}")]
+    public async Task<IActionResult> DeleteCriterion(
+        int id,
         CancellationToken ct)
+    {
+        var entity = await db.Criterios.FindAsync([id], ct);
+
+        if (entity is null)
+        {
+            return NotFound(new ErrorResponse("Critério não encontrado."));
+        }
+
+        db.Criterios.Remove(entity);
+        await db.SaveChangesAsync(ct);
+
+        return NoContent();
+    }
+
+    [HttpPost("associacoes")]
+    public async Task<IActionResult> CreateAssociation(AssociacaoRequest request,CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(request.Responsible))
         {
@@ -243,9 +264,7 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
     }
 
     [HttpDelete("associacoes/{id:int}")]
-    public async Task<IActionResult> DeleteAssociation(
-        int id,
-        CancellationToken ct)
+    public async Task<IActionResult> DeleteAssociation(int id,CancellationToken ct)
     {
         var entity = await db.AutarquiaCriterios.FindAsync([id], ct);
 
@@ -261,9 +280,7 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
     }
 
     [HttpPost("etapas")]
-    public async Task<IActionResult> CreateStage(
-        EtapaRequest request,
-        CancellationToken ct)
+    public async Task<IActionResult> CreateStage(EtapaRequest request,CancellationToken ct)
     {
         var result = await ValidateStage(request, ct);
 
@@ -295,7 +312,10 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
         var entity = ToStage(
             request,
             association.AutarquiaId,
-            userId.Value);
+            userId.Value,
+            result.Start,
+            result.Due,
+            result.Completed);
 
         db.Controles.Add(entity);
         await db.SaveChangesAsync(ct);
@@ -306,10 +326,7 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
     }
 
     [HttpPut("etapas/{id:int}")]
-    public async Task<IActionResult> UpdateStage(
-        int id,
-        EtapaRequest request,
-        CancellationToken ct)
+    public async Task<IActionResult> UpdateStage(int id,EtapaRequest request,CancellationToken ct)
     {
         var result = await ValidateStage(request, ct);
 
@@ -348,7 +365,7 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
 
         entity.AutarquiaId     = association.AutarquiaId;
         entity.UsuarioId       = userId.Value;
-        entity.Sei             = request.Process;
+        entity.Sei             = ApiRules.NormalizeProcess(request.Process);
         entity.DataInicio      = result.Start;
         entity.DataPrevista    = result.Due;
         entity.DataFinal       = result.Completed;
@@ -360,9 +377,7 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
     }
 
     [HttpDelete("etapas/{id:int}")]
-    public async Task<IActionResult> DeleteStage(
-        int id,
-        CancellationToken ct)
+    public async Task<IActionResult> DeleteStage(int id,CancellationToken ct)
     {
         var entity = await db.Controles.FindAsync([id], ct);
 
@@ -385,12 +400,33 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
         EtapaRequest request,
         CancellationToken ct)
     {
-        if (!ApiRules.IsValidProcess(request.Process)
-            || !ApiRules.TryDate(request.Start, out var start)
-            || !ApiRules.TryDate(request.Due, out var due))
+        var process = CadastroRegrasNegocio.NormalizarProcesso(request.Process);
+
+        if (CadastroRegrasNegocio.ValidarProcesso(process) is not null)
         {
             return (
-                BadRequest(new ErrorResponse("Processo ou data inválida.")),
+                BadRequest(new ErrorResponse(
+                    "Processo SEI inválido. Use o formato 0000000000.000000/0000-00.")),
+                default,
+                default,
+                null);
+        }
+
+        if (!CadastroRegrasNegocio.TentarConverterData(request.Start, out var start))
+        {
+            return (
+                BadRequest(new ErrorResponse(
+                    "Data de início inválida. Use dd/MM/yyyy ou yyyy-MM-dd.")),
+                default,
+                default,
+                null);
+        }
+
+        if (!CadastroRegrasNegocio.TentarConverterData(request.Due, out var due))
+        {
+            return (
+                BadRequest(new ErrorResponse(
+                    "Data prevista inválida. Use dd/MM/yyyy ou yyyy-MM-dd.")),
                 default,
                 default,
                 null);
@@ -407,9 +443,9 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
         }
 
         if (!string.IsNullOrWhiteSpace(request.Completed)
-            && (!ApiRules.TryDate(request.Completed, out var completed)
+            && (!CadastroRegrasNegocio.TentarConverterData(request.Completed, out var completed)
                 || completed < start
-                || completed > ApiRules.TodayBrasilia()))
+                || completed > CadastroRegrasNegocio.HojeBrasilia()))
         {
             return (
                 BadRequest(new ErrorResponse("Data de conclusão inválida.")),
@@ -429,9 +465,13 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
                 null);
         }
 
-        DateOnly? final = string.IsNullOrWhiteSpace(request.Completed)
-            ? null
-            : DateOnly.Parse(request.Completed);
+        DateOnly? final = null;
+
+        if (!string.IsNullOrWhiteSpace(request.Completed)
+            && CadastroRegrasNegocio.TentarConverterData(request.Completed, out var completedDate))
+        {
+            final = completedDate;
+        }
 
         return (null, start, due, final);
     }
@@ -448,18 +488,19 @@ public sealed class CadastrosController(ArgosDbContext db) : ControllerBase
     private static Controle ToStage(
         EtapaRequest request,
         int autarquiaId,
-        int usuarioId)
+        int usuarioId,
+        DateOnly start,
+        DateOnly due,
+        DateOnly? completed)
     {
         return new Controle
         {
             AutarquiaId  = autarquiaId,
             UsuarioId    = usuarioId,
-            Sei          = request.Process,
-            DataInicio   = DateOnly.Parse(request.Start),
-            DataPrevista = DateOnly.Parse(request.Due),
-            DataFinal    = string.IsNullOrWhiteSpace(request.Completed)
-                ? null
-                : DateOnly.Parse(request.Completed)
+            Sei          = CadastroRegrasNegocio.NormalizarProcesso(request.Process),
+            DataInicio   = start,
+            DataPrevista = due,
+            DataFinal    = completed
         };
     }
 

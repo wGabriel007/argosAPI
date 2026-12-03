@@ -21,7 +21,7 @@ public class Autarquia : EntidadeBaseCadastro
     /// <summary>
     /// Propriedade que representa Telefone
     /// </summary>
-    public string? Telefone {  get; set; }
+    public string? Telefone { get; set; }
     /// <summary>
     /// Propriedade que representa Email
     /// </summary>

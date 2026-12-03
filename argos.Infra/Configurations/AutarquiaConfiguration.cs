@@ -17,7 +17,7 @@ public sealed class AutarquiaConfiguration : IEntityTypeConfiguration<Autarquia>
         builder.Property(x => x.Cnpj).HasColumnName("sCnpj").IsRequired().HasMaxLength(18);
         builder.Property(x => x.NomeFantasia).HasColumnName("sNomeFantasia").IsRequired().HasMaxLength(150);
         builder.Property(x => x.RazaoSocial).HasColumnName("sRazaoSocial").IsRequired().HasMaxLength(250);
-        builder.Property(x => x.Telefone).HasColumnName("sTelefone");
+        builder.Property(x => x.Telefone).HasColumnName("sTelefone").HasMaxLength(11);
         builder.Property(x => x.Email).HasColumnName("sEmail");
         builder.Property(x => x.Status).HasColumnName("iStatus");
         builder.Property(x => x.DataCadastro).HasColumnName("dtDataCadastro");

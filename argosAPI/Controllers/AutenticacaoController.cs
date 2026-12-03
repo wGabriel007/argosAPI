@@ -15,10 +15,11 @@ namespace argosAPI.Controllers;
 [Route("api/autenticacao")]
 public sealed class AutenticacaoController(ArgosDbContext db,CookieAuthenticationService authenticationService) : ControllerBase
 {
+    // Endpoint de login (POST /entrar) que valida o usuário e inicia a sessão autenticada.
     [HttpPost("entrar")]
     public async Task<IActionResult> Enter(
         LoginRequest request,
-        CancellationToken ct)
+        CancellationToken ct) // Token para cancelar a requisição se o cliente desconectar ou o tempo estourar.
     {
         var user = await db.Usuarios.SingleOrDefaultAsync(
             x => x.Email == request.Email,
@@ -43,7 +44,7 @@ public sealed class AutenticacaoController(ArgosDbContext db,CookieAuthenticatio
 
         return Ok(new LoginResponse(user.Nome, user.Email));
     }
-
+    // Endponit de sair (POST / sair) 
     [HttpPost("sair")]
     public async Task<IActionResult> Exit()
     {

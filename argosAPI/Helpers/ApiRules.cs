@@ -4,12 +4,20 @@ using System.Text;
 
 namespace argosAPI.Helpers;
 
-/// <summary>Regras compartilhadas pelas rotas e pela autenticação.</summary>
+/// <summary>
+/// Regras compartilhadas pelas rotas e pela autenticação.
+/// </summary>
 public static class ApiRules
 {
+    /// <summary>
+    /// Remove pontuação e caracteres não numéricos, retornando apenas os dígitos do CNPJ.
+    /// </summary>
     public static string NormalizeCnpj(string value) =>
         new(value.Where(char.IsDigit).ToArray());
 
+    /// <summary>
+    /// Valida se um CNPJ é estruturalmente válido checando o tamanho, dígitos repetidos e os dois dígitos verificadores.
+    /// </summary>
     public static bool IsValidCnpj(string value)
     {
         var cnpj = NormalizeCnpj(value);
@@ -19,7 +27,9 @@ public static class ApiRules
         int[] weights2 = { 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2 };
         return Check(cnpj, weights1, 12) && Check(cnpj, weights2, 13);
     }
-
+    /// <summary>
+    /// Calcula o dígito verificador pelo módulo 11 com os pesos informados e compara com o dígito na posição indicada.
+    /// </summary>
     private static bool Check(string value, int[] weights, int length)
     {
         var sum = 0;
@@ -27,21 +37,73 @@ public static class ApiRules
         var digit = sum % 11 < 2 ? 0 : 11 - sum % 11;
         return digit == value[length] - '0';
     }
+    /// <summary>
+    /// Tenta converter um texto de data em DateOnly aceitando formatos específicos e, como plano B, o padrão pt-BR.
+    /// </summary>
+    public static bool TryDate(string? value, out DateOnly date)
+    {
+        var normalizedValue = value?.Trim() ?? string.Empty;
 
-    public static bool TryDate(string value, out DateOnly date) =>
-        DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture,
-            DateTimeStyles.None, out date);
+        if (DateOnly.TryParseExact(
+                normalizedValue,
+                [
+                    "yyyy-MM-dd",
+                    "dd/MM/yyyy",
+                    "MM/dd/yyyy",
+                    "dd/MM/yy",
+                    "MM/dd/yy"
+                ],
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out date))
+        {
+            return true;
+        }
 
-    public static bool IsValidProcess(string value) =>
-        System.Text.RegularExpressions.Regex.IsMatch(value, @"^\d{10}\.\d{6}/\d{4}-\d{2}$");
+        if (DateTime.TryParse(
+                normalizedValue,
+                CultureInfo.GetCultureInfo("pt-BR"),
+                DateTimeStyles.AllowWhiteSpaces,
+                out var dateTime))
+        {
+            date = DateOnly.FromDateTime(dateTime);
+            return true;
+        }
 
-    /// <summary>Compatibilidade temporária com usuários</summary>
+        date = default;
+        return false;
+    }
+    /// <summary>
+    /// Extrai os dígitos do número de processo e, se tiver 22 dígitos, formata no padrão 0000000000.000000/0000-00 caso contrário, retorna vazio.
+    /// </summary>
+    public static string NormalizeProcess(string? value)
+    {
+        var digits = new string(
+            (value ?? string.Empty)
+                .Where(char.IsDigit)
+                .ToArray());
+
+        return digits.Length == 22
+            ? $"{digits[..10]}.{digits[10..16]}/{digits[16..20]}-{digits[20..22]}"
+            : string.Empty;
+    }
+    /// <summary>
+    /// Retorna true se o número de processo for normalizado com sucesso (possuir 22 dígitos válidos).
+    /// </summary>
+    public static bool IsValidProcess(string? value) =>
+        NormalizeProcess(value).Length > 0;
+
+    /// <summary>
+    /// Gera o hash SHA-256 de um texto em UTF-8 e retorna a representação hexadecimal em letras minúsculas.
+    /// </summary>>
     public static string Sha256(string value)
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
         return Convert.ToHexString(bytes).ToLowerInvariant();
     }
-
+    /// <summary>
+    /// Retorna a data atual no fuso horário de Brasília (considerando Windows e Linux/macOS) a partir da hora UTC.
+    /// </summary>
     public static DateOnly TodayBrasilia()
     {
         var zone = TimeZoneInfo.FindSystemTimeZoneById(

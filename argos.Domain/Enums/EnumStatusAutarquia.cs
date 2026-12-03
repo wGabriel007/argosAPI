@@ -1,3 +1,4 @@
+
 namespace argos.Domain.Enums;
 
 /// <summary>
